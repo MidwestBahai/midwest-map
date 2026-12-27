@@ -2,10 +2,17 @@
 
 import { Printer } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useState } from "react"
 import validatedData from "@/data/clusters-timeline.geo.json"
+import { isPhoneWidth } from "@/lib/constants"
 import { useMilestoneEvents } from "@/lib/useMilestoneEvents"
+import { useWindowSize } from "@/lib/useWindowSize"
 import type { LayerMode } from "@/map/types"
-import { FLOATING_ICON_CLASS, FloatingButton } from "./FloatingButton"
+import {
+    type ArcState,
+    FLOATING_ICON_CLASS,
+    FloatingButton,
+} from "./FloatingButton"
 import { FloatingLayerPicker } from "./FloatingLayerPicker"
 import { FloatingTimelineButton } from "./FloatingTimelineButton"
 
@@ -20,6 +27,8 @@ interface FloatingControlsProps {
     showCountyNames?: boolean
     onShowCountyNamesChange?: (show: boolean) => void
     initialTimelineOpen?: boolean
+    /** The map key card is open (bottom-left); on phones the buttons move out of its way */
+    mapKeyOpen?: boolean
 }
 
 export const FloatingControls = ({
@@ -33,8 +42,20 @@ export const FloatingControls = ({
     showCountyNames = false,
     onShowCountyNamesChange,
     initialTimelineOpen = false,
+    mapKeyOpen = false,
 }: FloatingControlsProps) => {
     const router = useRouter()
+    const windowSize = useWindowSize()
+    const [timelineOpen, setTimelineOpen] = useState(initialTimelineOpen)
+    // On phones the open key reaches the button row, so print and layers
+    // stack above the timeline button instead, and tuck into it while the
+    // timeline slider is using that column.
+    const arc: ArcState =
+        mapKeyOpen && isPhoneWidth(windowSize.width)
+            ? timelineOpen
+                ? "tucked"
+                : "stack"
+            : "row"
     const milestoneEvents = useMilestoneEvents()
     const isPrintMode = mode === "print"
 
@@ -72,12 +93,14 @@ export const FloatingControls = ({
                     onShowCountyBoundariesChange={onShowCountyBoundariesChange}
                     showCountyNames={showCountyNames}
                     onShowCountyNamesChange={onShowCountyNamesChange}
+                    arc={arc}
                 />
             )}
 
             {/* Print/Export button */}
             <FloatingButton
                 position="print"
+                arc={arc}
                 onClick={handlePrintButtonClick}
                 active={isPrintMode}
                 ariaLabel={
@@ -99,6 +122,7 @@ export const FloatingControls = ({
                     onDateChange={onDateChange}
                     milestoneEvents={milestoneEvents}
                     initialOpen={initialTimelineOpen}
+                    onOpenChange={setTimelineOpen}
                 />
             </div>
         </>

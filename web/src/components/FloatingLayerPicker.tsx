@@ -4,7 +4,13 @@ import { Check } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import type { LayerMode } from "@/map/types"
 import { LAYER_MODES } from "@/map/types"
-import { FLOATING_ICON_CLASS } from "./FloatingButton"
+import {
+    ARC_INNER_CLASS,
+    ARC_OUTER_CLASS,
+    type ArcState,
+    arcStyles,
+    FLOATING_ICON_CLASS,
+} from "./FloatingButton"
 
 const ICON_CLASS = `${FLOATING_ICON_CLASS} shrink-0`
 
@@ -161,6 +167,7 @@ interface FloatingLayerPickerProps {
     onShowCountyBoundariesChange?: (show: boolean) => void
     showCountyNames?: boolean
     onShowCountyNamesChange?: (show: boolean) => void
+    arc?: ArcState
 }
 
 export function FloatingLayerPicker({
@@ -170,8 +177,15 @@ export function FloatingLayerPicker({
     onShowCountyBoundariesChange,
     showCountyNames = false,
     onShowCountyNamesChange,
+    arc = "row",
 }: FloatingLayerPickerProps) {
     const [open, setOpen] = useState(false)
+    const { outer, inner } = arcStyles("layers", arc)
+
+    // Don't leave the menu open while the button is tucked away
+    useEffect(() => {
+        if (arc === "tucked") setOpen(false)
+    }, [arc])
     const containerRef = useRef<HTMLDivElement>(null)
     const triggerRef = useRef<HTMLButtonElement>(null)
 
@@ -195,6 +209,7 @@ export function FloatingLayerPicker({
         if (!open) return
         const handler = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
+                e.preventDefault() // don't also clear pins
                 setOpen(false)
                 triggerRef.current?.focus()
             }
@@ -208,80 +223,85 @@ export function FloatingLayerPicker({
     return (
         <div
             ref={containerRef}
-            className="print-hidden fixed bottom-6 right-42 z-[60]"
+            className={`print-hidden fixed bottom-6 right-42 z-[60] ${ARC_OUTER_CLASS}`}
+            style={outer}
+            inert={arc === "tucked"}
         >
-            {/* Popover panel */}
-            <div
-                role="menu"
-                className={`absolute bottom-full mb-2 right-0 bg-white rounded-xl shadow-xl overflow-hidden transition-all duration-200 origin-bottom-right ${
-                    open
-                        ? "opacity-100 scale-100"
-                        : "opacity-0 scale-95 pointer-events-none"
-                }`}
-            >
-                {LAYER_MODES.map((mode) => {
-                    const opt = LAYER_MODE_OPTIONS[mode]
-                    const isActive = mode === layerMode
-                    return (
-                        <button
-                            key={mode}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={isActive}
-                            className={`flex items-center gap-3 w-full px-4 py-3 text-sm whitespace-nowrap transition-colors ${
-                                isActive
-                                    ? "bg-gray-100 text-gray-900 font-medium"
-                                    : "text-gray-600 hover:bg-gray-50"
-                            }`}
-                            onClick={() => {
-                                onLayerModeChange(mode)
-                                setOpen(false)
-                            }}
-                        >
-                            {opt.icon}
-                            <span>{opt.label}</span>
-                            <span
-                                className={`ml-auto transition-opacity ${isActive ? "opacity-100" : "opacity-0"}`}
+            <div className={ARC_INNER_CLASS} style={inner}>
+                {/* Popover panel */}
+                <div
+                    role="menu"
+                    className={`absolute bottom-full mb-2 right-0 bg-white rounded-xl shadow-xl overflow-hidden transition-all duration-200 origin-bottom-right ${
+                        open
+                            ? "opacity-100 scale-100"
+                            : "opacity-0 scale-95 pointer-events-none"
+                    }`}
+                >
+                    {LAYER_MODES.map((mode) => {
+                        const opt = LAYER_MODE_OPTIONS[mode]
+                        const isActive = mode === layerMode
+                        return (
+                            <button
+                                key={mode}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={isActive}
+                                className={`flex items-center gap-3 w-full px-4 py-3 text-sm whitespace-nowrap transition-colors ${
+                                    isActive
+                                        ? "bg-gray-100 text-gray-900 font-medium"
+                                        : "text-gray-600 hover:bg-gray-50"
+                                }`}
+                                onClick={() => {
+                                    onLayerModeChange(mode)
+                                    setOpen(false)
+                                }}
                             >
-                                <Check className="w-4 h-4" />
-                            </span>
-                        </button>
-                    )
-                })}
-                {(onShowCountyBoundariesChange || onShowCountyNamesChange) && (
-                    <div className="border-t border-gray-200" />
-                )}
-                {onShowCountyBoundariesChange && (
-                    <CheckboxItem
-                        icon={<CountiesIcon />}
-                        label="Counties"
-                        checked={showCountyBoundaries}
-                        onChange={onShowCountyBoundariesChange}
-                    />
-                )}
-                {onShowCountyNamesChange && (
-                    <CheckboxItem
-                        icon={<CountyNamesIcon />}
-                        label="County names"
-                        checked={showCountyNames}
-                        onChange={onShowCountyNamesChange}
-                    />
-                )}
-            </div>
+                                {opt.icon}
+                                <span>{opt.label}</span>
+                                <span
+                                    className={`ml-auto transition-opacity ${isActive ? "opacity-100" : "opacity-0"}`}
+                                >
+                                    <Check className="w-4 h-4" />
+                                </span>
+                            </button>
+                        )
+                    })}
+                    {(onShowCountyBoundariesChange ||
+                        onShowCountyNamesChange) && (
+                        <div className="border-t border-gray-200" />
+                    )}
+                    {onShowCountyBoundariesChange && (
+                        <CheckboxItem
+                            icon={<CountiesIcon />}
+                            label="Counties"
+                            checked={showCountyBoundaries}
+                            onChange={onShowCountyBoundariesChange}
+                        />
+                    )}
+                    {onShowCountyNamesChange && (
+                        <CheckboxItem
+                            icon={<CountyNamesIcon />}
+                            label="County names"
+                            checked={showCountyNames}
+                            onChange={onShowCountyNamesChange}
+                        />
+                    )}
+                </div>
 
-            {/* Trigger button */}
-            <button
-                ref={triggerRef}
-                type="button"
-                className="relative rounded-full p-3 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-110 bg-white text-gray-700"
-                onClick={() => setOpen((v) => !v)}
-                aria-haspopup="true"
-                aria-expanded={open}
-                aria-label="Select map view"
-                title="Select map view"
-            >
-                {current.icon}
-            </button>
+                {/* Trigger button */}
+                <button
+                    ref={triggerRef}
+                    type="button"
+                    className="relative rounded-full p-3 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-110 bg-white text-gray-700"
+                    onClick={() => setOpen((v) => !v)}
+                    aria-haspopup="true"
+                    aria-expanded={open}
+                    aria-label="Select map view"
+                    title="Select map view"
+                >
+                    {current.icon}
+                </button>
+            </div>
         </div>
     )
 }

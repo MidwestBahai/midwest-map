@@ -19,6 +19,8 @@ interface FloatingTimelineButtonProps {
     onDateChange: (date: Date) => void
     milestoneEvents?: { date: Date; label: string; color?: string }[]
     initialOpen?: boolean
+    /** Told when the slider starts opening or closing */
+    onOpenChange?: (open: boolean) => void
 }
 
 // Constants for maintainability
@@ -82,6 +84,7 @@ export const FloatingTimelineButton = ({
     onDateChange,
     milestoneEvents = [],
     initialOpen = false,
+    onOpenChange,
 }: FloatingTimelineButtonProps) => {
     const [isOpen, setIsOpen] = useState(initialOpen)
     const [isAnimatingOpen, setIsAnimatingOpen] = useState(initialOpen)
@@ -188,6 +191,10 @@ export const FloatingTimelineButton = ({
             document.removeEventListener("touchend", handleEnd)
         }
     }, [isDragging, handleInteraction])
+
+    useEffect(() => {
+        onOpenChange?.(isAnimatingOpen)
+    }, [isAnimatingOpen, onOpenChange])
 
     // Cleanup timeout on unmount
     useEffect(() => {

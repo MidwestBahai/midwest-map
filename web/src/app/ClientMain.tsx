@@ -7,6 +7,7 @@ import { DebugProvider } from "@/app/DebugContext"
 import { FloatingControls } from "@/components/FloatingControls"
 import { FullScreenLinkButton } from "@/components/FullScreenLinkButton"
 import { CategoryHighlightProvider } from "@/map/categoryHighlightContext"
+import { ClusterFocusProvider } from "@/map/clusterFocusContext"
 import { FloatingMapKey } from "@/map/floatingMapKey"
 import { RegionMap } from "@/map/regionMap"
 import type { LayerMode } from "@/map/types"
@@ -31,6 +32,7 @@ function ClientMainInner({
     // Intentionally not persisted — resets to off on each visit
     const [showCountyBoundaries, setShowCountyBoundaries] = useState(false)
     const [showCountyNames, setShowCountyNames] = useState(false)
+    const [mapKeyOpen, setMapKeyOpen] = useState(false)
     const [currentDate, setCurrentDate] = useState<Date>(
         isValidDate ? initialDate : new Date(),
     )
@@ -39,32 +41,42 @@ function ClientMainInner({
         <DebugProvider debug={debug}>
             <QueryClientProvider client={queryClient}>
                 <CategoryHighlightProvider>
-                    <RegionMap
-                        mapboxAccessToken={mapboxAccessToken}
-                        layerMode={layerMode}
-                        showCountyBoundaries={showCountyBoundaries}
-                        showCountyNames={showCountyNames}
-                        currentDate={currentDate}
-                        onDateChange={setCurrentDate}
-                    />
-                    <Suspense>
-                        <FullScreenLinkButton />
-                    </Suspense>
-                    {layerMode !== "reference" && (
-                        <FloatingMapKey currentDate={currentDate} />
-                    )}
-                    <FloatingControls
-                        mode="main"
-                        currentDate={currentDate}
-                        onDateChange={setCurrentDate}
-                        layerMode={layerMode}
-                        onLayerModeChange={setLayerMode}
-                        showCountyBoundaries={showCountyBoundaries}
-                        onShowCountyBoundariesChange={setShowCountyBoundaries}
-                        showCountyNames={showCountyNames}
-                        onShowCountyNamesChange={setShowCountyNames}
-                        initialTimelineOpen={Boolean(dateParam && isValidDate)}
-                    />
+                    <ClusterFocusProvider>
+                        <RegionMap
+                            mapboxAccessToken={mapboxAccessToken}
+                            layerMode={layerMode}
+                            showCountyBoundaries={showCountyBoundaries}
+                            showCountyNames={showCountyNames}
+                            currentDate={currentDate}
+                            onDateChange={setCurrentDate}
+                        />
+                        <Suspense>
+                            <FullScreenLinkButton />
+                        </Suspense>
+                        {layerMode !== "reference" && (
+                            <FloatingMapKey
+                                currentDate={currentDate}
+                                onOpenChange={setMapKeyOpen}
+                            />
+                        )}
+                        <FloatingControls
+                            mode="main"
+                            currentDate={currentDate}
+                            onDateChange={setCurrentDate}
+                            layerMode={layerMode}
+                            onLayerModeChange={setLayerMode}
+                            showCountyBoundaries={showCountyBoundaries}
+                            onShowCountyBoundariesChange={
+                                setShowCountyBoundaries
+                            }
+                            showCountyNames={showCountyNames}
+                            onShowCountyNamesChange={setShowCountyNames}
+                            mapKeyOpen={layerMode !== "reference" && mapKeyOpen}
+                            initialTimelineOpen={Boolean(
+                                dateParam && isValidDate,
+                            )}
+                        />
+                    </ClusterFocusProvider>
                 </CategoryHighlightProvider>
             </QueryClientProvider>
         </DebugProvider>
