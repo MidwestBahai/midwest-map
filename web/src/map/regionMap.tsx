@@ -114,6 +114,12 @@ export const RegionMap = ({
             map.showCollisionBoxes = true
     })
 
+    // Mapbox only re-measures itself on window events, so tell it when the
+    // container changes size (e.g. a new paper size in print mode).
+    useEffect(() => {
+        if (containerWidth && containerHeight) mapRef.current?.resize()
+    }, [containerWidth, containerHeight])
+
     // Zod validates, but the TypeScript types are not strictly compatible, so we have to cast.
     // TODO See time series updates in comments here: https://docs.google.com/spreadsheets/d/1NplBKdFrqkTsiqxfHgh6wciuCb8wopp97s_h8eRRJIQ/edit?gid=1531826735#gid=1531826735
     const features = validatedData.features as Feature[]
