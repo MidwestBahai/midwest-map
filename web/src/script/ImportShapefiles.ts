@@ -9,6 +9,7 @@ import type { LatLongRect } from "../lib/latLongRect"
 import type { ShapefileOutput, ValidatedShapefile } from "../lib/ShapefileTypes"
 import { boundingRect, type ExpandingRect } from "./expandRect"
 import { approximateLargestAlignedRectangle } from "./largestRectangle"
+import { stabilizeRingDirection } from "./ringDirection"
 
 /**
  *  Import Shapefiles into GeoJSON and mix in the data from CSV files about clusters.
@@ -45,7 +46,9 @@ load(
     const typedUnvalidatedResult = unvalidatedResult as ShapefileOutput
     const largestClusterRects: Record<string, LatLongRect> = {}
     const features: Feature[] = typedUnvalidatedResult.data.map((feature) => {
-        const parsedFeature = GeoJSONFeatureSchema.parse(feature) as Feature
+        const parsedFeature = stabilizeRingDirection(
+            GeoJSONFeatureSchema.parse(feature) as Feature,
+        )
         // Rename "Ann Arbor" group to "Washtenaw" (shapefile has old name)
         if (parsedFeature.properties?.GroupName === "Ann Arbor") {
             parsedFeature.properties.GroupName = "Washtenaw"

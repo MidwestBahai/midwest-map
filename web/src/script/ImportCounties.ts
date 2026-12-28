@@ -6,6 +6,7 @@ import { GeoJSONFeatureSchema } from "zod-geojson"
 import { fetchFile } from "../lib/FetchFile"
 // not sure why these require a relative path; can't compile otherwise
 import type { ShapefileOutput } from "../lib/ShapefileTypes"
+import { stabilizeRingDirection } from "./ringDirection"
 
 /**
  *  Import County shapefile into GeoJSON.
@@ -28,7 +29,9 @@ load(
 ).then(async (unvalidatedResult) => {
     const typedUnvalidatedResult = unvalidatedResult as ShapefileOutput
     const features: Feature[] = typedUnvalidatedResult.data.map((feature) => {
-        return GeoJSONFeatureSchema.parse(feature) as Feature
+        return stabilizeRingDirection(
+            GeoJSONFeatureSchema.parse(feature) as Feature,
+        )
     })
 
     const featureCollection: FeatureCollection = {
