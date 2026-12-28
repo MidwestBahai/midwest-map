@@ -1,0 +1,9 @@
+.git
+original-data
+**/node_modules
+**/.env*
+web/.next
+web/out
+web/out-scripts
+web/export-service
+web/data-sources

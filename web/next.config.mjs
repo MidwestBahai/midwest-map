@@ -4,7 +4,10 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js"
 const nextConfig =  (phase) => {
     const isDev = phase === PHASE_DEVELOPMENT_SERVER
     return {
-        assetPrefix: isDev ? undefined : 'https://map.midwestbahai.org',
+        // PR previews set ASSET_PREFIX to empty, to load assets from their own host
+        assetPrefix: isDev
+            ? undefined
+            : (process.env.ASSET_PREFIX ?? 'https://map.midwestbahai.org'),
         output: 'export',
     }
 }
