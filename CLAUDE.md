@@ -114,3 +114,31 @@ Static export (`next build` produces `out/`). Configure host cache headers:
 
 ## TypeScript Compilation for Scripts
 The import scripts use a separate TypeScript config: `web/tsconfig-import-shapefiles.json`
+
+## Routine work
+
+Standing permission: do these without asking, then say what you did.
+
+- **Commit, push, open the PR** when a feature branch is finished and `pnpm test`, `pnpm lint` and
+  `pnpm build` pass in `web/`. There is no CI. The repo is public, so PRs and previews are too.
+- **Start the PR description with "Try it on the preview"**, written for someone who has forgotten
+  the feature: 2–6 checkboxes, each one action and what you should see. Include `/print` if map
+  layers changed, and a phone if the layout did. The preview link appears in a PR comment within
+  a few minutes of a push. If nothing is visible, say so in one line.
+- **Review each PR once**, unless it only changes docs or data. Have a fresh-context subagent run
+  `/code-review`, check its findings against the code, and push the fixes you're confident about.
+  Take wording, design and milestone-data questions to Bill. The reviewer doesn't start another
+  review.
+- **Keep open PR branches current** by merging `main` in (no rebasing) and rerunning the checks.
+- **Push docs-only changes straight to `main`.**
+- **Clean up finished worktrees and local branches** only when the tip is in `origin/main`,
+  nothing is uncommitted, and no other session is using it. Some old branches exist only on
+  Bill's laptop; report those.
+
+Ask first: merging a PR, pushing code or data straight to `main`, or discarding unmerged work.
+`main` deploys to map.midwestbahai.org nightly at 11 pm Eastern.
+
+## Review guidelines
+
+- Generated data edited by hand instead of through `pnpm prepare-data`: **P1**.
+- Controlled `viewState` on `RegionMap`, or layers mounted/unmounted instead of hidden: **P1**.
