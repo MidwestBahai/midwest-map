@@ -27,6 +27,7 @@ See `CLAUDE.md` for component locations and architecture notes.
 
 | Feature | Notes |
 |---------|-------|
+| Legend/title positions follow the paper size | Positions are saved in pixels, so changing paper size leaves them where they were on the old page. Save them as fractions of the page, and migrate positions already in localStorage. |
 | Guaranteed labels | All clusters labeled in print; see `print-labels-advanced.md` |
 | Persist label options | Save label toggle state to localStorage |
 | Help/tips | Show printing tips (set margins to None, disable headers/footers, etc.) |
