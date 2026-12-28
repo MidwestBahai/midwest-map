@@ -3,3 +3,6 @@ onlyBuiltDependencies:
   - unrs-resolver
 ignoredBuiltDependencies:
   - '@parcel/watcher'
+overrides:
+  # next 15 pins postcss 8.4.31, which has open advisories. Drop this once next ships a patched one.
+  next>postcss: ^8.5.23
