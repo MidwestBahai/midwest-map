@@ -5,14 +5,20 @@ import type { Feature } from "geojson"
 import type { MapMouseEvent } from "mapbox-gl"
 import Head from "next/head"
 import { useCallback, useEffect, useRef, useState } from "react"
-import MapboxMap, { type MapRef } from "react-map-gl/mapbox"
+import MapboxMap, {
+    type MapRef,
+    type ViewStateChangeEvent,
+} from "react-map-gl/mapbox"
 import { useDebug } from "@/app/DebugContext"
 import type { LabelOptions } from "@/app/print/types"
 import { FloatingSearch } from "@/components/FloatingSearch"
 import validatedData from "@/data/clusters-timeline.geo.json"
 import type { LatLongRect } from "@/lib/latLongRect"
 import { matchesScope } from "@/lib/scopeFilter"
+import { useCanHover } from "@/lib/useCanHover"
 import { useWindowSize } from "@/lib/useWindowSize"
+import { useCategoryHighlight } from "@/map/categoryHighlightContext"
+import { useClusterFocus } from "@/map/clusterFocusContext"
 import { ClusterLayers } from "@/map/clusterLayers"
 import { CountyBoundaries } from "@/map/countyBoundaries"
 import { initialBounds } from "@/map/initialMapBounds"
@@ -79,6 +85,14 @@ export const RegionMap = ({
     const [hoverFeature, setHoverFeature] = useState<Feature | undefined>(
         undefined,
     )
+    const canHover = useCanHover()
+    const {
+        pinnedCluster,
+        setHoveredCluster,
+        setPinnedCluster,
+        setDetailExpanded,
+    } = useClusterFocus()
+    const { clearPinnedCategory } = useCategoryHighlight()
     const [internalDate, setInternalDate] = useState<Date>(
         initialDate ?? new Date(),
     )
@@ -89,6 +103,8 @@ export const RegionMap = ({
 
     const onHover = useCallback(
         (event: MapMouseEvent) => {
+            // Touch: taps emulate mouse moves; the outline follows the pin only
+            if (!canHover) return
             const { features } = event
             const newHoverFeature = features?.[0]
             // Only compare properties to see if a new cluster is hovered — the feature object itself is different each time.
@@ -99,10 +115,30 @@ export const RegionMap = ({
                     newHoverFeature?.properties,
                     hoverFeature?.properties,
                 )
-            )
+            ) {
                 setHoverFeature(newHoverFeature)
+                setHoveredCluster(newHoverFeature?.properties?.Cluster)
+            }
         },
-        [hoverFeature],
+        [canHover, hoverFeature, setHoveredCluster],
+    )
+
+    // Pointer left the map (e.g. onto the map key): nothing is hovered
+    const onMouseOut = useCallback(() => {
+        setHoverFeature(undefined)
+        setHoveredCluster(undefined)
+    }, [setHoveredCluster])
+
+    // Click a cluster to pin it; click it again, or empty map, to unpin the
+    // cluster (a pinned key category stays)
+    const onClick = useCallback(
+        (event: MapMouseEvent) => {
+            const code = event.features?.[0]?.properties?.Cluster
+            setPinnedCluster(
+                code && code !== pinnedCluster ? `${code}` : undefined,
+            )
+        },
+        [pinnedCluster, setPinnedCluster],
     )
 
     const mapRef = useRef<MapRef>(null)
@@ -119,6 +155,30 @@ export const RegionMap = ({
     const features = validatedData.features as Feature[]
     const isReference = layerMode === "reference"
     const isBold = layerMode === "bold"
+
+    // The reference map has no key or info panel, so pins there would be
+    // invisible: clear them on the way in, and don't pin while there
+    useEffect(() => {
+        if (isReference && !printMode) {
+            setPinnedCluster(undefined)
+            clearPinnedCategory()
+        }
+    }, [isReference, printMode, setPinnedCluster, clearPinnedCategory])
+
+    // A user pan or pinch shrinks a phone's open detail back to the one-line
+    // peek, keeping the pin (originalEvent is absent for fitBounds/flyTo)
+    const onMoveStart = useCallback(
+        (e: ViewStateChangeEvent) => {
+            if ("originalEvent" in e && e.originalEvent)
+                setDetailExpanded(false)
+        },
+        [setDetailExpanded],
+    )
+    // Hover previews; otherwise the pinned cluster stays highlighted
+    const highlightFeature = printMode
+        ? undefined
+        : (hoverFeature ??
+          features.find((f) => f.properties?.Cluster === pinnedCluster))
 
     // It's okay if <Map> is also rendered on the server — the canvas won't be created, just a placeholder div.
     // See https://github.com/visgl/react-map-gl/issues/568
@@ -170,6 +230,9 @@ export const RegionMap = ({
                           )
                 }
                 onMouseMove={printMode ? undefined : onHover}
+                onMouseOut={printMode ? undefined : onMouseOut}
+                onClick={printMode || isReference ? undefined : onClick}
+                onMoveStart={printMode ? undefined : onMoveStart}
                 onLoad={() => {
                     setMapRefState(mapRef.current ?? undefined)
                     // For print mode, notify when map is loaded
@@ -212,7 +275,7 @@ export const RegionMap = ({
                         <ClusterLayers
                             key={`fill-${feature.properties?.Cluster}`}
                             feature={feature}
-                            hoverFeature={printMode ? undefined : hoverFeature}
+                            hoverFeature={highlightFeature}
                             largestRect={pickLargestRect(feature)}
                             currentDate={selectedDate}
                             boundariesOnly={isReference}
@@ -237,7 +300,7 @@ export const RegionMap = ({
                                 clusterFeatures={
                                     isReference ? undefined : features
                                 }
-                                hoverFeature={hoverFeature}
+                                hoverFeature={highlightFeature}
                             />
                         )}
                     {/* Pass 2: Symbol/text layers (rendered after all fills) */}
@@ -246,9 +309,7 @@ export const RegionMap = ({
                             <ClusterLayers
                                 key={`symbol-${feature.properties?.Cluster}`}
                                 feature={feature}
-                                hoverFeature={
-                                    printMode ? undefined : hoverFeature
-                                }
+                                hoverFeature={highlightFeature}
                                 largestRect={pickLargestRect(feature)}
                                 currentDate={selectedDate}
                                 boundariesOnly={false}

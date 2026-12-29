@@ -30,6 +30,11 @@ export const TIMING = {
     highlightClearMs: 400,
 } as const
 
+/** Phone-sized viewport (below Tailwind's 'sm'). */
+export function isPhoneWidth(width: number): boolean {
+    return width > 0 && width < BREAKPOINTS.sm
+}
+
 /**
  * Check if the current viewport width is mobile-sized.
  * Uses the 'md' breakpoint as the threshold.

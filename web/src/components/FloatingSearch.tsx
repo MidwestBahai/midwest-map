@@ -83,6 +83,7 @@ export const FloatingSearch = ({ features }: FloatingSearchProps) => {
                 e.preventDefault()
                 selectResult(results[selectedIndex])
             } else if (e.key === "Escape") {
+                e.preventDefault() // don't also clear pins
                 setOpen(false)
                 setResults([])
                 inputRef.current?.blur()

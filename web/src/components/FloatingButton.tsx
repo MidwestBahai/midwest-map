@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import type { CSSProperties, ReactNode } from "react"
 
 // Shared constants for floating button positioning
 // These values are used by FloatingTimelineButton for alignment calculations
@@ -20,7 +20,42 @@ export const FLOATING_BUTTON = {
         print: "right-24", // 96px
         layers: "right-42", // 168px
     },
+    // The same positions in px, for the arc around the timeline button
+    rightPx: { timeline: 24, print: 96, layers: 168 },
 } as const
+
+/**
+ * Where print and layers sit relative to the timeline button:
+ * - row: left of it (default)
+ * - stack: above it, swung 90° around it (phones, map key open, so they clear the key)
+ * - tucked: shrunk into it (stacked, but the timeline slider needs that column)
+ */
+export type ArcState = "row" | "stack" | "tucked"
+
+/** Rotates about the timeline button's centre; inner undoes the rotation so icons stay upright. */
+export const ARC_OUTER_CLASS =
+    "transition-[rotate,scale,opacity] duration-300 ease-out motion-reduce:transition-none"
+export const ARC_INNER_CLASS =
+    "transition-[rotate] duration-300 ease-out motion-reduce:transition-none"
+
+export function arcStyles(
+    position: keyof typeof FLOATING_BUTTON.positions,
+    arc: ArcState,
+): { outer: CSSProperties; inner: CSSProperties } {
+    const distance =
+        FLOATING_BUTTON.rightPx[position] - FLOATING_BUTTON.rightPx.timeline
+    const angle = arc === "row" ? 0 : 90
+    const tucked = arc === "tucked"
+    return {
+        outer: {
+            transformOrigin: `calc(50% + ${distance}px) 50%`,
+            rotate: `${angle}deg`,
+            scale: tucked ? "0" : "1",
+            opacity: tucked ? 0 : 1,
+        },
+        inner: { rotate: `${-angle}deg` },
+    }
+}
 
 // Derived constant for timeline alignment
 export const BUTTON_CENTER_FROM_BOTTOM =
@@ -40,6 +75,7 @@ interface FloatingButtonProps {
     ariaLabel: string
     title: string
     children: ReactNode
+    arc?: ArcState
 }
 
 export function FloatingButton({
@@ -49,20 +85,28 @@ export function FloatingButton({
     ariaLabel,
     title,
     children,
+    arc = "row",
 }: FloatingButtonProps) {
     const positionClass = FLOATING_BUTTON.positions[position]
+    const { outer, inner } = arcStyles(position, arc)
 
     return (
-        <div className={`${WRAPPER_BASE} ${positionClass}`}>
-            <button
-                type="button"
-                className={`${BUTTON_BASE} ${active ? BUTTON_ACTIVE : BUTTON_DEFAULT}`}
-                onClick={onClick}
-                aria-label={ariaLabel}
-                title={title}
-            >
-                {children}
-            </button>
+        <div
+            className={`${WRAPPER_BASE} ${positionClass} ${ARC_OUTER_CLASS}`}
+            style={outer}
+            inert={arc === "tucked"}
+        >
+            <div className={ARC_INNER_CLASS} style={inner}>
+                <button
+                    type="button"
+                    className={`${BUTTON_BASE} ${active ? BUTTON_ACTIVE : BUTTON_DEFAULT}`}
+                    onClick={onClick}
+                    aria-label={ariaLabel}
+                    title={title}
+                >
+                    {children}
+                </button>
+            </div>
         </div>
     )
 }
